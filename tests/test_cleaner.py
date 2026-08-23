@@ -41,7 +41,7 @@ def test_cleaner_converts_unambiguous_numeric_columns():
     assert audit["rows_after"] == 3
 
 
-def test_cleaner_does_not_make_semantic_conversions():
+def test_cleaner_normalizes_explicit_grade_and_mark_formats():
     df = pd.DataFrame(
         {
             "Grade": ["5", "Grade 5", "6"],
@@ -51,15 +51,26 @@ def test_cleaner_does_not_make_semantic_conversions():
 
     cleaned, audit = clean_dataframe(df)
 
-    # The cleaner must not decide that "5" means "Grade 5".
-    assert cleaned["Grade"].tolist() == ["5", "Grade 5", "6"]
+    # Grade labels and marks are explicit formats in the student-data schema.
+    assert cleaned["Grade"].tolist() == [5, 5, 6]
+    assert cleaned["Math"].tolist() == [50, 60, 70]
+    assert {change["action"] for change in audit["changes"]} >= {
+        "normalized_grade_label",
+        "normalized_decorated_mark",
+    }
 
-    # Decorated numbers remain untouched because their meaning is ambiguous.
-    assert cleaned["Math"].tolist() == [
-        "50 marks",
-        "60 marks",
-        "70 marks",
-    ]
+
+def test_cleaner_flags_ambiguous_gender_codes_without_guessing():
+    cleaned, audit = clean_dataframe(
+        pd.DataFrame({"Gender": ["m", "Female", "0", "1"]})
+    )
+
+    assert cleaned["Gender"].tolist() == ["Male", "Female", "0", "1"]
+    gender_review = next(
+        item for item in audit["review_items"]
+        if item["type"] == "ambiguous_gender_encoding"
+    )
+    assert gender_review["count"] == 2
 
 
 def test_cleaner_flags_duplicates_without_deleting_them():

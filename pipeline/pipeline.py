@@ -4,9 +4,12 @@ import pandas as pd
 
 from .cleaner import clean_dataframe
 from .profiler import profile_dataframe
-from .results import build_result_sets
+from .results import (
+    ensure_administrative_status,
+    evaluate_selection,
+    build_result_sets,
+)
 from .rules import SelectionRules
-from .selector import select_students
 from .validator import validate_pipeline_result
 
 
@@ -65,27 +68,11 @@ def run_pipeline(df: pd.DataFrame) -> dict:
         }
 
     rules = SelectionRules()
-
-    # Status is application-level state.
-    # Raw CSV files do not contain this column, so new students
-    # start as Active before selection is performed.
-    result_df = cleaned_df.copy()
-
-    if "Status" not in result_df.columns:
-        result_df["Status"] = rules.active_status
-
-    shortlisted = select_students(result_df, rules)
-
-    # Mark the students selected by the current rules.
-    result_df.loc[
-        result_df.index.isin(shortlisted.index),
-        "Status",
-    ] = "Shortlisted"
-
-    results = build_result_sets(
-        result_df,
-        shortlisted,
-    )
+    result_df, status_audit = ensure_administrative_status(cleaned_df, rules)
+    audit["changes"].extend(status_audit)
+    audit["change_count"] = len(audit["changes"])
+    result_df = evaluate_selection(result_df, rules)
+    results = build_result_sets(result_df)
 
     return {
         "status": "READY_FOR_NEXT_STAGE",

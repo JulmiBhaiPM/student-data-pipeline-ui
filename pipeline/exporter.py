@@ -52,3 +52,22 @@ def export_result_sets(
         exported[key] = destination
 
     return exported
+
+
+def export_audit_records(
+    records: list[dict] | pd.DataFrame,
+    output_dir: str | Path = "data/processed",
+) -> Path:
+    """Export visible automatic and human audit records as a separate CSV."""
+    if isinstance(records, pd.DataFrame):
+        dataframe = records.copy()
+    elif isinstance(records, list):
+        dataframe = pd.DataFrame(records)
+    else:
+        raise TypeError("records must be a list of dictionaries or a DataFrame")
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    destination = output_path / "audit_review.csv"
+    dataframe.to_csv(destination, index=False)
+    return destination

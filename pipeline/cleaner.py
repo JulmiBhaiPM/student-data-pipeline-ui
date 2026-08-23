@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pandas as pd
@@ -41,6 +42,36 @@ def _normalize_value(value: Any) -> tuple[Any, str | None]:
 
         if stripped != value:
             return stripped, "trimmed_whitespace"
+
+    return value, None
+
+
+_DECORATED_MARK_RE = re.compile(
+    r"^([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*marks?$", re.IGNORECASE
+)
+_GRADE_RE = re.compile(r"^grade\s+(\d+(?:\.\d*)?)$", re.IGNORECASE)
+
+
+def _normalize_known_student_value(column: str, value: Any) -> tuple[Any, str | None]:
+    """Normalize formats whose meaning is explicit in the student-data schema."""
+    if not isinstance(value, str):
+        return value, None
+
+    if column in {"Math", "Science", "English", "Total"}:
+        match = _DECORATED_MARK_RE.fullmatch(value)
+        if match:
+            return match.group(1), "normalized_decorated_mark"
+
+    if column == "Grade":
+        match = _GRADE_RE.fullmatch(value)
+        if match:
+            return match.group(1), "normalized_grade_label"
+
+    if column == "Gender":
+        canonical = {"m": "Male", "male": "Male", "f": "Female", "female": "Female"}
+        normalized = canonical.get(value.casefold())
+        if normalized and normalized != value:
+            return normalized, "normalized_gender_label"
 
     return value, None
 
@@ -129,22 +160,36 @@ def clean_dataframe(
 
             old_value = cleaned.at[index, column]
 
-            new_value, action = _normalize_value(old_value)
+            normalized_value, normalization_action = _normalize_value(old_value)
+            known_value, known_action = _normalize_known_student_value(
+                column, normalized_value
+            )
 
-            if action is None:
+            if normalization_action is None and known_action is None:
                 continue
 
-            cleaned.at[index, column] = new_value
+            cleaned.at[index, column] = known_value
 
-            changes.append(
-                {
-                    "row": index,
-                    "column": column,
-                    "old_value": old_value,
-                    "new_value": new_value,
-                    "action": action,
-                }
-            )
+            if normalization_action is not None:
+                changes.append(
+                    {
+                        "row": index,
+                        "column": column,
+                        "old_value": old_value,
+                        "new_value": normalized_value,
+                        "action": normalization_action,
+                    }
+                )
+            if known_action is not None:
+                changes.append(
+                    {
+                        "row": index,
+                        "column": column,
+                        "old_value": normalized_value,
+                        "new_value": known_value,
+                        "action": known_action,
+                    }
+                )
 
     # ---------------------------------------------------------
     # PASS 2: Conservative numeric conversion
@@ -232,6 +277,30 @@ def clean_dataframe(
                 ),
             }
         )
+
+    if "Gender" in cleaned.columns:
+        ambiguous_gender_rows = [
+            index
+            for index, value in cleaned["Gender"].items()
+            if (
+                isinstance(value, str) and value.strip() in {"0", "1"}
+            )
+            or (
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and value in {0, 1}
+            )
+        ]
+        if ambiguous_gender_rows:
+            review_items.append(
+                {
+                    "type": "ambiguous_gender_encoding",
+                    "rows": ambiguous_gender_rows[:100],
+                    "count": len(ambiguous_gender_rows),
+                    "severity": "REVIEW",
+                    "reason": "Gender values 0/1 were retained because their meaning is not defined by the source contract.",
+                }
+            )
 
     # ---------------------------------------------------------
     # AUDIT REPORT

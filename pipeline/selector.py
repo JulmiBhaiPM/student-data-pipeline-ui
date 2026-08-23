@@ -12,9 +12,9 @@ def select_students(
     """
     Return students satisfying the current selection rules.
 
-    A student is shortlisted when:
+    A student is automatically shortlisted when:
         Total >= minimum_total_score
-        AND Status is not Debarred
+        AND Status is Active
 
     No rows in the supplied DataFrame are modified.
     """
@@ -35,6 +35,6 @@ def select_students(
     total = pd.to_numeric(df["Total"], errors="coerce")
 
     mask = total >= rules.minimum_total_score
-    mask &= df["Status"] != rules.debarred_status
+    mask &= df["Status"] == rules.active_status
 
     return df.loc[mask].copy()
