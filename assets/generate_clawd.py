@@ -265,5 +265,5 @@ def build_gif(path="clawd.gif"):
 
 
 if __name__ == "__main__":
-    build_gif("clawd.gif")
-    print("Saved clawd.gif")
+    build_gif("assets/clawd.gif")
+    print("Saved assets/clawd.gif")
