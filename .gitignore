@@ -1,0 +1,23 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test/cache files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated application files
+data/processed/
+data/exports/
+data/audit/
+
+# Streamlit local configuration/secrets
+.streamlit/secrets.toml
+
+# macOS / editor files
+.DS_Store
+.vscode/
