@@ -1,37 +1,42 @@
 from __future__ import annotations
 
-from typing import Any
-
 import pandas as pd
 
-from pipeline.cleaner import clean_dataframe
-from pipeline.profiler import profile_dataframe
-from pipeline.validator import validate_pipeline_result
+from .cleaner import clean_dataframe
+from .profiler import profile_dataframe
+from .results import build_result_sets
+from .validator import validate_pipeline_result
 
 
-def run_pipeline(
+def _build_pipeline_parts(
     df: pd.DataFrame,
-    *,
-    convert_plain_numeric_columns: bool = True,
-) -> dict[str, Any]:
-    """
-    Run the core data-processing pipeline.
-
-    Flow:
-        Input → Profile → Clean → Re-profile → Validate
-    """
+) -> tuple[
+    pd.DataFrame,
+    dict,
+    dict,
+    dict,
+]:
+    """Build the cleaning and profiling stages of the pipeline."""
 
     if not isinstance(df, pd.DataFrame):
-        raise TypeError("run_pipeline expects a pandas DataFrame")
+        raise TypeError("df must be a pandas DataFrame")
 
     before_profile = profile_dataframe(df)
 
-    cleaned_df, audit = clean_dataframe(
-        df,
-        convert_plain_numeric_columns=convert_plain_numeric_columns,
-    )
+    cleaned_df, audit = clean_dataframe(df)
 
     after_profile = profile_dataframe(cleaned_df)
+
+    return cleaned_df, before_profile, after_profile, audit
+
+
+def run_pipeline(df: pd.DataFrame) -> dict:
+    """Run the complete student-data processing pipeline."""
+
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame")
+
+    cleaned_df, before_profile, after_profile, audit = _build_pipeline_parts(df)
 
     validation = validate_pipeline_result(
         df,
@@ -41,15 +46,47 @@ def run_pipeline(
         audit,
     )
 
+    if not validation["valid"]:
+        return {
+            "status": "REQUIRES_HUMAN_REVIEW",
+            "before_profile": before_profile,
+            "cleaned_data": cleaned_df,
+            "audit": audit,
+            "after_profile": after_profile,
+            "validation": validation,
+            "results": {
+                "shortlisted": cleaned_df.iloc[0:0].copy(),
+                "debarred": cleaned_df.iloc[0:0].copy(),
+                "not_shortlisted": cleaned_df.copy(),
+                "all_processed": cleaned_df.copy(),
+            },
+        }
+
+    # Selection rules will be connected here in the next implementation stage.
+    # For now, no student is automatically shortlisted.
+    shortlisted = cleaned_df.iloc[0:0].copy()
+
+    result_df = cleaned_df.copy()
+
+    if "Status" not in result_df.columns:
+        result_df["Status"] = "Not Shortlisted"
+
+    result_df.loc[
+        result_df.index.isin(shortlisted.index),
+        "Status",
+    ] = "Shortlisted"
+
+    results = build_result_sets(
+        result_df,
+        shortlisted,
+    )
+
     return {
-        "status": (
-            "READY_FOR_NEXT_STAGE"
-            if validation["valid"]
-            else "REQUIRES_REVIEW"
-        ),
+        "status": "READY_FOR_NEXT_STAGE",
         "before_profile": before_profile,
-        "cleaned_data": cleaned_df,
+        "cleaned_data": result_df,
         "audit": audit,
         "after_profile": after_profile,
         "validation": validation,
+        "results": results,
     }
