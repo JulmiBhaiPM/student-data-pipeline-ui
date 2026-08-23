@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from pipeline.rules import SelectionRules
+from .rules import SelectionRules
 
 
 def select_students(
@@ -14,15 +14,17 @@ def select_students(
 
     A student is shortlisted when:
         Total >= minimum_total_score
-        AND status is Active
+        AND Status is not Debarred
 
     No rows in the supplied DataFrame are modified.
     """
 
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame")
+
     rules.validate()
 
     required_columns = {"Total", "Status"}
-
     missing_columns = required_columns - set(df.columns)
 
     if missing_columns:
@@ -32,9 +34,7 @@ def select_students(
 
     total = pd.to_numeric(df["Total"], errors="coerce")
 
-    mask = (
-        (total >= rules.minimum_total_score)
-        & (df["Status"] == rules.active_status)
-    )
+    mask = total >= rules.minimum_total_score
+    mask &= df["Status"] != rules.debarred_status
 
     return df.loc[mask].copy()

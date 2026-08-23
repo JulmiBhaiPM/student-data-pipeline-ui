@@ -5,6 +5,8 @@ import pandas as pd
 from .cleaner import clean_dataframe
 from .profiler import profile_dataframe
 from .results import build_result_sets
+from .rules import SelectionRules
+from .selector import select_students
 from .validator import validate_pipeline_result
 
 
@@ -62,15 +64,19 @@ def run_pipeline(df: pd.DataFrame) -> dict:
             },
         }
 
-    # Selection rules will be connected here in the next implementation stage.
-    # For now, no student is automatically shortlisted.
-    shortlisted = cleaned_df.iloc[0:0].copy()
+    rules = SelectionRules()
 
+    # Status is application-level state.
+    # Raw CSV files do not contain this column, so new students
+    # start as Active before selection is performed.
     result_df = cleaned_df.copy()
 
     if "Status" not in result_df.columns:
-        result_df["Status"] = "Not Shortlisted"
+        result_df["Status"] = rules.active_status
 
+    shortlisted = select_students(result_df, rules)
+
+    # Mark the students selected by the current rules.
     result_df.loc[
         result_df.index.isin(shortlisted.index),
         "Status",
