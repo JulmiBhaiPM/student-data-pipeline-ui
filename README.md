@@ -1,23 +1,39 @@
-# Student Data Pipeline & UI
+<div align="center">
 
-<p align="center">
-  <img src="assets/clawd.gif" alt="Animated project mascot" width="128">
+<table>
+<tr>
+<td align="left" width="65%">
+
+<h1>Student Data Pipeline & UI</h1>
+
+<p>
+A careful, auditable workspace for preparing, validating,
+selecting, and exporting student data.
 </p>
 
-<h1 align="center">Student Data Pipeline & UI</h1>
-
-<p align="center">
-  A practical data-cleaning, shortlisting, status-management, and export workspace built for the
-  <strong>DTU Student Tech Team Technical Assessment</strong>.
+<p>
+<strong>DTU · RM Portal Development Selection Competition</strong>
 </p>
 
-<p align="center">
-  <a href="https://student-data-pipeline-aman-dagar-24ec028.streamlit.app">Live Demo</a>
-  &nbsp;•&nbsp;
-  <a href="https://drive.google.com/file/d/1QbIDhrY2BuiOQB5EBMS_jLNQ-25kEKPe/view?usp=sharing">Video Demo</a>
-  &nbsp;•&nbsp;
-  <a href="https://github.com/JulmiBhaiPM/student-data-pipeline-ui">Source Code</a>
+<p>
+<a href="https://student-data-pipeline-aman-dagar-24ec028.streamlit.app/">Live Demo</a>
+&nbsp;·&nbsp;
+<a href="https://drive.google.com/file/d/1QbIDhrY2BuiOQB5EBMS_jLNQ-25kEKPe/view?usp=sharing">Video Demo</a>
+&nbsp;·&nbsp;
+<a href="https://github.com/JulmiBhaiPM/student-data-pipeline-ui">Source Code</a>
 </p>
+
+</td>
+
+<td align="center" width="35%">
+
+<img src="assets/clawd.gif" alt="Animated project mascot" width="128">
+
+</td>
+</tr>
+</table>
+
+</div>
 
 ---
 
